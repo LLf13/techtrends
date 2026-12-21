@@ -1,5 +1,6 @@
 import logging
 import sqlite3
+from sys import stdout
 
 from flask import (
     Flask,
@@ -14,7 +15,10 @@ from flask import (
 from werkzeug.exceptions import abort
 
 conn_count = 0
-
+logger = logging.getLogger()
+logger.setLevel(logging.DEBUG)
+stdout_handler = logging.StreamHandler(stdout)
+logger.addHandler(stdout_handler)
 
 # Function to get a database connection.
 # This function connects to database with the name `database.db`
@@ -31,6 +35,8 @@ def get_post(post_id):
     connection = get_db_connection()
     post = connection.execute("SELECT * FROM posts WHERE id = ?", (post_id,)).fetchone()
     connection.close()
+    if post is not None:
+        logger.info(f"Article \"{post['title']}\" retrieved!")
     return post
 
 
@@ -54,6 +60,7 @@ def index():
 def post(post_id):
     post = get_post(post_id)
     if post is None:
+        logger.info(f"No post with id: \"{post_id}\" found")
         return render_template("404.html"), 404
     else:
         return render_template("post.html", post=post)
@@ -62,6 +69,7 @@ def post(post_id):
 # Define the About Us page
 @app.route("/about")
 def about():
+    logger.info("About us accessed")
     return render_template("about.html")
 
 
@@ -97,7 +105,7 @@ def create():
             )
             connection.commit()
             connection.close()
-
+            logger.info(f"Article \"{title}\" created!")
             return redirect(url_for("index"))
 
     return render_template("create.html")
