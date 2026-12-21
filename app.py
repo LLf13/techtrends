@@ -74,7 +74,7 @@ def about():
 
 
 # Define the health endpoint
-@app.route("/health")
+@app.route("/healthz")
 def health():
     return jsonify({"result": "OK - healthy"})
 
