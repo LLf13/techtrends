@@ -12,12 +12,15 @@ from flask import (
 )
 from werkzeug.exceptions import abort
 
+conn_count = 0
 
 # Function to get a database connection.
 # This function connects to database with the name `database.db`
 def get_db_connection():
     connection = sqlite3.connect('database.db')
     connection.row_factory = sqlite3.Row
+    global conn_count
+    conn_count += 1
     return connection
 
 # Function to get a post using its ID
@@ -59,6 +62,15 @@ def about():
 @app.route('/health')
 def health():
     return jsonify({"result": "OK - healthy"})
+
+# Define the metrics endpoint
+@app.route('/metrics')
+def metrics():
+    post_count: int = 0
+    connection = get_db_connection()
+    post_count = connection.execute('SELECT COUNT(id) FROM posts').fetchone()[0]
+    connection.close()
+    return jsonify({"db_connection_count": conn_count, "post_count": post_count})
 
 # Define the post creation functionality
 @app.route('/create', methods=('GET', 'POST'))
