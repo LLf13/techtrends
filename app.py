@@ -14,6 +14,8 @@ from flask import (
 )
 from werkzeug.exceptions import abort
 
+from init_db import connection
+
 conn_count = 0
 logger = logging.getLogger()
 logger.setLevel(logging.DEBUG)
@@ -77,7 +79,11 @@ def about():
 # Define the health endpoint
 @app.route("/healthz")
 def health():
-    return jsonify({"result": "OK - healthy"})
+    try:
+        get_db_connection()
+        return jsonify({"result": "OK - healthy"}), 200
+    except Exception:
+        return jsonify({"result": "ERROR - unhealthy"}), 500
 
 
 # Define the metrics endpoint
@@ -87,7 +93,7 @@ def metrics():
     connection = get_db_connection()
     post_count = connection.execute("SELECT COUNT(id) FROM posts").fetchone()[0]
     connection.close()
-    return jsonify({"db_connection_count": conn_count, "post_count": post_count})
+    return jsonify({"db_connection_count": conn_count, "post_count": post_count}), 200
 
 
 # Define the post creation functionality
